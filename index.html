@@ -3,537 +3,876 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0e14" />
-  <title>RaceTimerBox Web</title>
+  <meta name="theme-color" content="#090c10" />
+  <title>RaceBox Pro Multi-Page</title>
   <style>
     :root {
-      --bg: #0b0e14;
-      --card: #151a24;
-      --muted: #8a94a6;
-      --text: #f8fafc;
+      --bg: #080b10;
+      --panel: #111722;
+      --panel-2: #182130;
+      --line: #243044;
+      --text: #f3f6fb;
+      --muted: #8290a6;
       --green: #00e676;
       --cyan: #00e5ff;
-      --amber: #ffb020;
-      --orange: #ff3d00;
+      --amber: #ffb300;
+      --red: #ff3d00;
       --blue: #2979ff;
-      --btn-idle: #232b3b;
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
 
     body {
       margin: 0;
-      padding: 16px;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      gap: 12px;
     }
 
+    /* Header Status GPS Global */
     .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(8, 11, 16, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    #gpsStatus { color: var(--amber); }
-    #gForce { color: var(--cyan); }
-
-    .speed-box {
-      text-align: center;
-      padding: 6px 0;
-    }
-
-    #speedVal {
-      font-size: clamp(76px, 24vw, 112px);
+      font-size: 12px;
       font-weight: 800;
-      line-height: 1;
-      letter-spacing: -2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .gps-wait { color: var(--amber); }
+    .gps-ok { color: var(--green); }
+    .imu-tag { color: var(--cyan); }
+
+    /* Container Halaman */
+    .pages-wrap {
+      flex: 1;
+      padding: 12px 12px 86px;
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
     }
 
-    .speed-unit {
-      margin-top: 6px;
-      font-size: 14px;
-      letter-spacing: 0.2em;
+    .page { display: none; flex-direction: column; gap: 10px; }
+    .page.active { display: flex; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 900;
+      margin: 0 0 4px;
+      letter-spacing: -0.3px;
+    }
+    .page-sub {
+      font-size: 12px;
       color: var(--muted);
-      font-weight: 600;
+      margin: 0;
     }
 
-    .telemetry-row {
+    /* Home Grid */
+    .menu-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      background: var(--card);
-      padding: 12px;
-      border-radius: 12px;
     }
-
-    .tele-item {
-      text-align: center;
+    .menu-tile {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
     }
-
-    .tele-label {
-      font-size: 11px;
-      color: var(--muted);
-      letter-spacing: 0.08em;
+    .menu-tile:active { transform: scale(0.98); }
+    .tile-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      color: #051109;
     }
+    .b-green { background: var(--green); }
+    .b-red { background: var(--red); color: #fff; }
+    .b-cyan { background: var(--cyan); }
+    .b-amber { background: var(--amber); }
+    .tile-name { font-size: 15px; font-weight: 900; }
+    .tile-desc { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
-    .tele-val {
-      font-size: 24px;
+    /* Hero Speedometer */
+    .hero-speed { text-align: center; padding: 6px 0; }
+    .speed-num {
+      font-size: clamp(68px, 22vw, 108px);
+      font-weight: 900;
+      line-height: 0.96;
+      letter-spacing: -3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .speed-unit {
+      font-size: 12px;
       font-weight: 800;
-      margin-top: 2px;
+      letter-spacing: 0.22em;
+      color: var(--muted);
+      margin-top: 4px;
     }
 
-    #timerVal { color: var(--green); }
-
-    #resultsBox {
-      flex: 1;
-      min-height: 160px;
-      background: var(--card);
-      border-radius: 12px;
-      padding: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 14px;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      overflow-y: auto;
-      color: #e2e8f0;
-    }
-
-    .mode-row {
+    .metrics-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
-
-    .action-row {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 8px;
-    }
-
-    button {
-      border: none;
+    .metric-box {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
       border-radius: 10px;
-      color: #fff;
-      font-weight: 800;
-      cursor: pointer;
-      background: var(--btn-idle);
+      padding: 8px 6px;
+      text-align: center;
     }
-
-    button:active {
-      transform: scale(0.98);
+    .m-lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .m-val {
+      margin-top: 2px;
+      font-size: 18px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
     }
+    .c-green { color: var(--green); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
 
-    .mode-btn {
-      height: 46px;
-      font-size: 14px;
-    }
-
-    .mode-btn.active {
-      background: var(--orange);
-    }
-
-    #btnArm {
-      height: 60px;
-      font-size: 17px;
-      background: var(--green);
-      color: #06110a;
-    }
-
-    #btnShare {
-      height: 60px;
-      font-size: 14px;
-      background: var(--blue);
-    }
-
-    .sub-actions {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
+    /* Drag Splits Grid */
+    .splits-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
     }
+    .split-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+    .split-target { color: var(--muted); font-weight: 700; }
+    .split-time { color: var(--text); font-weight: 800; font-variant-numeric: tabular-nums; }
+    .split-done { border-color: rgba(0, 230, 118, 0.5); }
+    .split-done .split-time { color: var(--green); }
 
-    .ghost-btn {
+    /* Buttons */
+    .btn-row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+    .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .btn {
+      height: 52px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-green { background: var(--green); border-color: var(--green); color: #04120a; }
+    .btn-amber { background: var(--amber); border-color: var(--amber); color: #140d00; }
+    .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+    .log-box {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      color: #dbe5f4;
+    }
+
+    /* Sub-tabs (Brake / Speedo) */
+    .sub-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--panel);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+    }
+    .sub-tab {
+      height: 36px;
+      border: none;
+      border-radius: 8px;
       background: transparent;
       color: var(--muted);
-      padding: 6px 8px;
-      font-weight: 600;
-      text-decoration: underline;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
     }
+    .sub-tab.active { background: var(--red); color: #fff; }
+
+    /* History List */
+    .hist-item {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .hist-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .hist-body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    /* Bottom Navigation Bar (5 Pages) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      height: 68px;
+      background: #0d121b;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .nav-icon { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: var(--green); }
   </style>
 </head>
 <body>
+
+  <!-- Header Status Global -->
   <div class="top-bar">
-    <span id="gpsStatus">GPS: Mencari...</span>
-    <span id="gForce">G: 0.00</span>
+    <span id="gpsInfo" class="gps-wait">GPS: MENCARI | ACC: -</span>
+    <span id="imuInfo" class="imu-tag">G: 0.00 | 0.0°</span>
   </div>
 
-  <div class="speed-box">
-    <div id="speedVal">0</div>
-    <div class="speed-unit">KM/H</div>
+  <div class="pages-wrap">
+
+    <!-- PAGE 1: HOME / MENU -->
+    <section id="page-home" class="page active">
+      <div class="card">
+        <h1 class="page-title">RaceBox Pro Web</h1>
+        <p class="page-sub">Pilih halaman mode balap di bawah atau lewat tab navigasi.</p>
+      </div>
+
+      <div class="menu-grid">
+        <button class="menu-tile" onclick="goPage('drag')">
+          <span class="tile-badge b-green">DRAG</span>
+          <div class="tile-name">Drag Meter</div>
+          <div class="tile-desc">0-60, 0-100, 0-200, 201m, 402m, 1200m</div>
+        </button>
+
+        <button class="menu-tile" onclick="goPage('lap')">
+          <span class="tile-badge b-cyan">CIRCUIT</span>
+          <div class="tile-name">Lap Timer</div>
+          <div class="tile-desc">Set gate Start/Finish, best lap & delta</div>
+        </button>
+
+        <button class="menu-tile" onclick="goPage('brake')">
+          <span class="tile-badge b-red">TEST</span>
+          <div class="tile-name">Brake & Speedo</div>
+          <div class="tile-desc">Tes rem 100-0 km/h, G-Force & Lean</div>
+        </button>
+
+        <button class="menu-tile" onclick="goPage('history')">
+          <span class="tile-badge b-amber">DATA</span>
+          <div class="tile-name">Riwayat Run</div>
+          <div class="tile-desc">Lihat hasil tersimpan & bagikan</div>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="m-lbl" style="margin-bottom:6px;">RINGKASAN TERAKHIR</div>
+        <div id="homeLastRun" class="log-box" style="max-height:90px;">Belum ada sesi tersimpan.</div>
+      </div>
+
+      <button class="btn" style="height:44px;font-size:12px;" onclick="enableSensorPermission()">
+        Aktifkan Sensor IMU / Lean Angle (iOS / Android)
+      </button>
+    </section>
+
+    <!-- PAGE 2: DRAG METER -->
+    <section id="page-drag" class="page">
+      <div class="card hero-speed">
+        <div id="dragSpeed" class="speed-num">0</div>
+        <div class="speed-unit">KM/H</div>
+      </div>
+
+      <div class="metrics-3">
+        <div class="metric-box">
+          <div class="m-lbl">TIME</div>
+          <div id="dragTime" class="m-val c-green">0.000s</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-lbl">DISTANCE</div>
+          <div id="dragDist" class="m-val">0.0m</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-lbl">G-FORCE</div>
+          <div id="dragG" class="m-val c-cyan">0.00</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div id="splitsGrid" class="splits-grid"></div>
+      </div>
+
+      <div id="dragStatus" class="log-box" style="max-height:74px;">Tekan ARM RUN lalu gas. Auto-start &gt;= 2 km/h.</div>
+
+      <div class="btn-row">
+        <button id="btnDragArm" class="btn btn-green" onclick="toggleDragArm()">ARM RUN</button>
+        <button class="btn btn-blue" onclick="shareText(lastSummary || document.getElementById('dragStatus').textContent)">SHARE</button>
+      </div>
+    </section>
+
+    <!-- PAGE 3: LAP TIMER -->
+    <section id="page-lap" class="page">
+      <div class="card hero-speed">
+        <div id="lapTime" class="speed-num" style="font-size:clamp(54px,16vw,84px);">0.000</div>
+        <div class="speed-unit">DETIK (LAP SAAT INI)</div>
+      </div>
+
+      <div class="metrics-3">
+        <div class="metric-box">
+          <div class="m-lbl">LAP KE</div>
+          <div id="lapNum" class="m-val">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-lbl">BEST LAP</div>
+          <div id="lapBest" class="m-val c-green">-</div>
+        </div>
+        <div class="metric-box">
+          <div class="m-lbl">SPEED</div>
+          <div id="lapSpeed" class="m-val c-cyan">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="m-lbl" style="margin-bottom:6px;">LOG PUTARAN</div>
+        <div id="lapLog" class="log-box">Berdiri di garis Start/Finish lalu tekan SET GATE.</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnLapGate" class="btn btn-green" onclick="toggleLapGate()">SET GATE</button>
+        <button class="btn btn-blue" onclick="shareText(document.getElementById('lapLog').textContent)">SHARE</button>
+      </div>
+    </section>
+
+    <!-- PAGE 4: BRAKE TEST & LIVE SPEEDO -->
+    <section id="page-brake" class="page">
+      <div class="sub-tabs">
+        <button id="subBrakeBtn" class="sub-tab active" onclick="setSubTab('brake')">100-0 REM</button>
+        <button id="subSpeedoBtn" class="sub-tab" onclick="setSubTab('speedo')">LIVE SPEEDO</button>
+      </div>
+
+      <div class="card hero-speed">
+        <div id="brakeSpeed" class="speed-num">0</div>
+        <div class="speed-unit">KM/H</div>
+      </div>
+
+      <!-- Sub-view Brake -->
+      <div id="viewBrake" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="metrics-3">
+          <div class="metric-box">
+            <div class="m-lbl">WAKTU REM</div>
+            <div id="brakeTime" class="m-val c-green">0.000s</div>
+          </div>
+          <div class="metric-box">
+            <div class="m-lbl">JARAK REM</div>
+            <div id="brakeDist" class="m-val c-amber">0.0m</div>
+          </div>
+          <div class="metric-box">
+            <div class="m-lbl">STATUS</div>
+            <div id="brakeStateTxt" class="m-val" style="font-size:13px;">IDLE</div>
+          </div>
+        </div>
+        <div id="brakeLog" class="log-box">Tekan ARM 100-0, akselerasi tembus 100 km/h, lalu rem penuh hingga berhenti.</div>
+        <div class="btn-row">
+          <button id="btnBrakeArm" class="btn btn-green" onclick="toggleBrakeArm()">ARM 100-0</button>
+          <button class="btn btn-blue" onclick="shareText(document.getElementById('brakeLog').textContent)">SHARE</button>
+        </div>
+      </div>
+
+      <!-- Sub-view Live Speedo / Lean -->
+      <div id="viewSpeedo" style="display:none;flex-direction:column;gap:10px;">
+        <div class="metrics-3">
+          <div class="metric-box">
+            <div class="m-lbl">TOP SPEED</div>
+            <div id="topSpeedVal" class="m-val c-green">0</div>
+          </div>
+          <div class="metric-box">
+            <div class="m-lbl">LEAN ANGLE</div>
+            <div id="leanAngleVal" class="m-val c-cyan">0.0°</div>
+          </div>
+          <div class="metric-box">
+            <div class="m-lbl">G-FORCE</div>
+            <div id="speedoGVal" class="m-val c-amber">0.00</div>
+          </div>
+        </div>
+        <div class="btn-row-2">
+          <button class="btn" onclick="zeroLean()">ZERO LEAN</button>
+          <button class="btn" onclick="resetTopSpeed()">RESET TOP</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: HISTORY -->
+    <section id="page-history" class="page">
+      <div class="card">
+        <h2 class="page-title" style="font-size:16px;">Riwayat Run Tersimpan</h2>
+        <p class="page-sub">Data otomatis tersimpan di memori browser HP ini.</p>
+      </div>
+      <div id="historyList"></div>
+      <div class="btn-row-2">
+        <button class="btn btn-blue" onclick="exportAllHistory()">SHARE SEMUA</button>
+        <button class="btn btn-red" onclick="clearHistory()">HAPUS SEMUA</button>
+      </div>
+    </section>
+
   </div>
 
-  <div class="telemetry-row">
-    <div class="tele-item">
-      <div class="tele-label">TIME</div>
-      <div class="tele-val" id="timerVal">0.000 s</div>
-    </div>
-    <div class="tele-item">
-      <div class="tele-label">DISTANCE</div>
-      <div class="tele-val" id="distVal">0.0 m</div>
-    </div>
-  </div>
-
-  <div id="resultsBox">Mode: DRAG
-Tekan ARM lalu gas kendaraan.
-Auto-start saat kecepatan >= 2 km/h.</div>
-
-  <div class="mode-row">
-    <button id="btnModeDrag" class="mode-btn active">DRAG</button>
-    <button id="btnModeLap" class="mode-btn">LAP</button>
-    <button id="btnModeBrake" class="mode-btn">100-0</button>
-  </div>
-
-  <div class="action-row">
-    <button id="btnArm">ARM / MULAI</button>
-    <button id="btnShare">SHARE</button>
-  </div>
-
-  <div class="sub-actions">
-    <button id="btnSensorPerm" class="ghost-btn">Aktifkan Sensor G-Force</button>
-    <button id="btnInstallHint" class="ghost-btn">Cara Pasang di Home Screen</button>
-  </div>
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="home" onclick="goPage('home')">
+      <span class="nav-icon">⌂</span><span>Home</span>
+    </button>
+    <button class="nav-btn" data-page="drag" onclick="goPage('drag')">
+      <span class="nav-icon">⚡</span><span>Drag</span>
+    </button>
+    <button class="nav-btn" data-page="lap" onclick="goPage('lap')">
+      <span class="nav-icon">↻</span><span>Lap</span>
+    </button>
+    <button class="nav-btn" data-page="brake" onclick="goPage('brake')">
+      <span class="nav-icon">◎</span><span>Brake</span>
+    </button>
+    <button class="nav-btn" data-page="history" onclick="goPage('history')">
+      <span class="nav-icon">≡</span><span>History</span>
+    </button>
+  </nav>
 
   <script>
-    const gpsStatusEl = document.getElementById("gpsStatus");
-    const gForceEl = document.getElementById("gForce");
-    const speedValEl = document.getElementById("speedVal");
-    const timerValEl = document.getElementById("timerVal");
-    const distValEl = document.getElementById("distVal");
-    const resultsBoxEl = document.getElementById("resultsBox");
-    const btnArm = document.getElementById("btnArm");
-
-    const modeBtns = {
-      DRAG: document.getElementById("btnModeDrag"),
-      LAP: document.getElementById("btnModeLap"),
-      BRAKE: document.getElementById("btnModeBrake")
-    };
-
-    const speedTargets = [60, 100, 200];
-    const distTargets = [
-      { m: 18.288, label: "60 ft" },
-      { m: 201, label: "201 m" },
-      { m: 402, label: "402 m" },
-      { m: 501, label: "501 m" },
-      { m: 1000, label: "1000 m" },
-      { m: 1200, label: "1200 m" }
+    const STORAGE_KEY = "racebox_multipage_history_v1";
+    const TARGETS = [
+      { key: "s60", label: "0-60", type: "speed", val: 60 },
+      { key: "s100", label: "0-100", type: "speed", val: 100 },
+      { key: "s200", label: "0-200", type: "speed", val: 200 },
+      { key: "d60ft", label: "60 ft", type: "dist", val: 18.288 },
+      { key: "d201", label: "201 m", type: "dist", val: 201 },
+      { key: "d402", label: "402 m", type: "dist", val: 402 },
+      { key: "d501", label: "501 m", type: "dist", val: 501 },
+      { key: "d1000", label: "1000 m", type: "dist", val: 1000 },
+      { key: "d1200", label: "1200 m", type: "dist", val: 1200 }
     ];
 
-    let currentMode = "DRAG";
-    let isArmed = false;
-    let isRunning = false;
-    let startTimeMs = 0;
+    let activePage = "home";
     let lastCoord = null;
-    let totalDistanceM = 0;
-    let lastSpeedKmh = 0;
-    let lastTimeSec = 0;
-    let recordedSpeeds = {};
-    let recordedDists = {};
+    let lastUpdateMs = 0;
+    let currentG = 0;
+    let rawLean = 0;
+    let leanOffset = 0;
+    let topSpeed = 0;
+    let lastSummary = "";
 
-    // Lap state
-    let startGate = null;
+    // DRAG STATE
+    let dragState = "IDLE"; // IDLE | ARMED | RUNNING
+    let dragStartMs = 0;
+    let dragDistM = 0;
+    let dragPrevSpeed = 0;
+    let dragPrevSec = 0;
+    let dragSplits = {};
+
+    // LAP STATE
+    let lapRunning = false;
+    let gateCoord = null;
     let lapCount = 0;
-    let lastLapMs = 0;
+    let lapStartMs = 0;
     let bestLapMs = Infinity;
     let insideGate = false;
 
-    // Brake state
-    let brakeStarted = false;
+    // BRAKE STATE
+    let brakeState = "IDLE"; // IDLE | ARMED | RUNNING
+    let brakeDistM = 0;
     let brakeStartDist = 0;
     let brakeStartMs = 0;
 
-    let lastOutputText = "";
+    function goPage(name) {
+      activePage = name;
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById("page-" + name).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.page === name);
+      });
+      if (name === "history") renderHistory();
+      if (name === "home") updateHomeSummary();
+    }
 
-    function haversineMeters(lat1, lon1, lat2, lon2) {
+    function setSubTab(tab) {
+      const isBrake = tab === "brake";
+      document.getElementById("subBrakeBtn").classList.toggle("active", isBrake);
+      document.getElementById("subSpeedoBtn").classList.toggle("active", !isBrake);
+      document.getElementById("viewBrake").style.display = isBrake ? "flex" : "none";
+      document.getElementById("viewSpeedo").style.display = isBrake ? "none" : "flex";
+    }
+
+    function haversine(lat1, lon1, lat2, lon2) {
       const R = 6371000;
-      const toRad = d => (d * Math.PI) / 180;
-      const dLat = toRad(lat2 - lat1);
-      const dLon = toRad(lon2 - lon1);
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      const r = d => (d * Math.PI) / 180;
+      const a = Math.sin(r(lat2 - lat1) / 2) ** 2 +
+        Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function setMode(mode) {
-      currentMode = mode;
-      Object.keys(modeBtns).forEach(k => {
-        modeBtns[k].classList.toggle("active", k === mode);
-      });
-      stopAndReset();
-      if (mode === "DRAG") {
-        resultsBoxEl.textContent = "Mode: DRAG\nTekan ARM lalu gas kendaraan.\nAuto-start saat kecepatan >= 2 km/h.";
-        btnArm.textContent = "ARM / MULAI";
-      } else if (mode === "LAP") {
-        resultsBoxEl.textContent = "Mode: LAP TIMER\nTekan SET GATE di garis Start/Finish.";
-        btnArm.textContent = "SET GATE";
-      } else {
-        resultsBoxEl.textContent = "Mode: TES REM 100-0\nTekan ARM, tembus > 100 km/h lalu rem penuh sampai berhenti.";
-        btnArm.textContent = "ARM / MULAI";
-      }
+    function saveHistory(mode, text) {
+      if (!text || !text.trim()) return;
+      const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      arr.unshift({ ts: new Date().toLocaleString("id-ID"), mode, text: text.trim() });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr.slice(0, 40)));
+      updateHomeSummary();
     }
 
-    function armRun() {
-      isArmed = true;
-      isRunning = false;
-      totalDistanceM = 0;
-      lastSpeedKmh = 0;
-      lastTimeSec = 0;
-      recordedSpeeds = {};
-      recordedDists = {};
-      brakeStarted = false;
-      timerValEl.textContent = "0.000 s";
-      distValEl.textContent = "0.0 m";
-      resultsBoxEl.textContent = "SIAP (ARMED)...\nMenunggu pergerakan.";
-      btnArm.textContent = "STOP / RESET";
+    function updateHomeSummary() {
+      const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      document.getElementById("homeLastRun").textContent = arr.length
+        ? `[${arr[0].mode}] ${arr[0].ts}\n${arr[0].text}`
+        : "Belum ada sesi tersimpan.";
     }
 
-    function stopAndReset() {
-      isArmed = false;
-      isRunning = false;
-      btnArm.textContent = currentMode === "LAP" ? "SET GATE" : "ARM / MULAI";
-    }
-
-    function setLapGate() {
-      if (!lastCoord) {
-        alert("Tunggu sinyal GPS terkunci terlebih dahulu.");
+    function renderHistory() {
+      const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const wrap = document.getElementById("historyList");
+      if (!arr.length) {
+        wrap.innerHTML = `<div class="card" style="text-align:center;color:#8290a6;font-size:13px;">Belum ada riwayat run tersimpan.</div>`;
         return;
       }
-      startGate = { lat: lastCoord.lat, lon: lastCoord.lon };
-      lapCount = 0;
-      bestLapMs = Infinity;
-      lastLapMs = performance.now();
-      isRunning = true;
-      insideGate = true;
-      lastOutputText = `GATE TERSIMPAN\nLat: ${startGate.lat.toFixed(6)}, Lon: ${startGate.lon.toFixed(6)}\nMulai putaran...\n`;
-      resultsBoxEl.textContent = lastOutputText;
-      btnArm.textContent = "STOP / RESET";
+      wrap.innerHTML = arr.map(it => `
+        <div class="hist-item">
+          <div class="hist-head"><span>${it.mode}</span><span>${it.ts}</span></div>
+          <div class="hist-body">${it.text}</div>
+        </div>
+      `).join("");
     }
 
-    function handleDrag(speedKmh, deltaDist, nowMs) {
-      if (isArmed && !isRunning && speedKmh >= 2.0) {
-        isRunning = true;
-        startTimeMs = nowMs;
-        resultsBoxEl.textContent = "RUN DIMULAI...";
-      }
-      if (!isRunning) return;
-
-      const elapsedSec = (nowMs - startTimeMs) / 1000;
-      const prevDist = totalDistanceM;
-      totalDistanceM += deltaDist;
-
-      timerValEl.textContent = `${elapsedSec.toFixed(3)} s`;
-      distValEl.textContent = `${totalDistanceM.toFixed(1)} m`;
-
-      for (const target of speedTargets) {
-        if (recordedSpeeds[target] === undefined && lastSpeedKmh < target && speedKmh >= target) {
-          const frac = (target - lastSpeedKmh) / (speedKmh - lastSpeedKmh || 1);
-          recordedSpeeds[target] = lastTimeSec + frac * (elapsedSec - lastTimeSec);
-        }
-      }
-
-      for (const item of distTargets) {
-        if (recordedDists[item.m] === undefined && prevDist < item.m && totalDistanceM >= item.m) {
-          const frac = (item.m - prevDist) / (totalDistanceM - prevDist || 1);
-          recordedDists[item.m] = lastTimeSec + frac * (elapsedSec - lastTimeSec);
-        }
-      }
-
-      let out = "=== HASIL DRAG RUN ===\n";
-      for (const target of speedTargets) {
-        const val = recordedSpeeds[target];
-        out += `0-${String(target).padEnd(3, " ")} km/h : ${val !== undefined ? val.toFixed(3) + " s" : "-"}\n`;
-      }
-      out += "----------------------\n";
-      for (const item of distTargets) {
-        const val = recordedDists[item.m];
-        out += `${item.label.padEnd(10, " ")} : ${val !== undefined ? val.toFixed(3) + " s" : "-"}\n`;
-      }
-      lastOutputText = out;
-      resultsBoxEl.textContent = out;
-
-      lastSpeedKmh = speedKmh;
-      lastTimeSec = elapsedSec;
+    function clearHistory() {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+      updateHomeSummary();
     }
 
-    function handleLap(coord, nowMs) {
-      if (!startGate || !isRunning) return;
-      const elapsedLapMs = nowMs - lastLapMs;
-      timerValEl.textContent = `${(elapsedLapMs / 1000).toFixed(3)} s`;
+    function exportAllHistory() {
+      const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (!arr.length) return alert("Riwayat masih kosong.");
+      const txt = arr.map(it => `[${it.mode} - ${it.ts}]\n${it.text}`).join("\n\n");
+      shareText(txt);
+    }
 
-      const distToGate = haversineMeters(coord.lat, coord.lon, startGate.lat, startGate.lon);
-      if (distToGate < 12 && !insideGate && elapsedLapMs > 5000) {
+    function renderSplits() {
+      document.getElementById("splitsGrid").innerHTML = TARGETS.map(t => {
+        const done = dragSplits[t.key] !== undefined;
+        return `<div class="split-row ${done ? "split-done" : ""}">
+          <span class="split-target">${t.label}</span>
+          <span class="split-time">${done ? dragSplits[t.key].toFixed(3) + "s" : "---"}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function toggleDragArm() {
+      const btn = document.getElementById("btnDragArm");
+      if (dragState === "IDLE") {
+        dragSplits = {};
+        renderSplits();
+        dragDistM = 0;
+        dragPrevSpeed = 0;
+        dragPrevSec = 0;
+        document.getElementById("dragTime").textContent = "0.000s";
+        document.getElementById("dragDist").textContent = "0.0m";
+        document.getElementById("dragStatus").textContent = "ARMED — Siap gas! Timer jalan otomatis >= 2 km/h.";
+        dragState = "ARMED";
+        btn.className = "btn btn-amber";
+        btn.textContent = "ARMED (GAS)";
+      } else {
+        if (dragState === "RUNNING" && lastSummary) saveHistory("DRAG", lastSummary);
+        dragState = "IDLE";
+        btn.className = "btn btn-green";
+        btn.textContent = "ARM RUN";
+      }
+    }
+
+    function toggleLapGate() {
+      const btn = document.getElementById("btnLapGate");
+      if (!lapRunning) {
+        if (!lastCoord) return alert("Tunggu sinyal GPS terkunci dulu!");
+        gateCoord = { lat: lastCoord.lat, lon: lastCoord.lon };
+        lapCount = 0;
+        bestLapMs = Infinity;
+        lapStartMs = performance.now();
         insideGate = true;
-        lapCount++;
-        let deltaStr = "BEST";
-        if (bestLapMs !== Infinity) {
-          const diff = (elapsedLapMs - bestLapMs) / 1000;
-          deltaStr = diff <= 0 ? `${diff.toFixed(3)} s` : `+${diff.toFixed(3)} s`;
-        }
-        if (elapsedLapMs < bestLapMs) bestLapMs = elapsedLapMs;
-        lastLapMs = nowMs;
-
-        lastOutputText += `Lap ${lapCount} : ${(elapsedLapMs / 1000).toFixed(3)} s (${deltaStr})\n`;
-        resultsBoxEl.textContent = lastOutputText;
-      } else if (distToGate >= 18) {
-        insideGate = false;
+        lapRunning = true;
+        document.getElementById("lapNum").textContent = "0";
+        document.getElementById("lapBest").textContent = "-";
+        document.getElementById("lapLog").textContent = `GATE SET (${gateCoord.lat.toFixed(5)}, ${gateCoord.lon.toFixed(5)})\nPutaran berjalan...\n`;
+        btn.className = "btn btn-red";
+        btn.textContent = "STOP & SIMPAN";
+      } else {
+        lapRunning = false;
+        saveHistory("LAP", document.getElementById("lapLog").textContent);
+        btn.className = "btn btn-green";
+        btn.textContent = "SET GATE";
       }
     }
 
-    function handleBrake(speedKmh, deltaDist, nowMs) {
-      if (!isArmed && !isRunning) return;
-      totalDistanceM += deltaDist;
-
-      if (!brakeStarted && speedKmh >= 100) {
-        brakeStarted = true;
-        isRunning = true;
-        brakeStartDist = totalDistanceM;
-        brakeStartMs = nowMs;
-        resultsBoxEl.textContent = "REM SEKARANG (100 -> 0 km/h)...";
-      }
-
-      if (brakeStarted) {
-        const stopDist = totalDistanceM - brakeStartDist;
-        const stopTime = (nowMs - brakeStartMs) / 1000;
-        timerValEl.textContent = `${stopTime.toFixed(3)} s`;
-        distValEl.textContent = `${stopDist.toFixed(1)} m`;
-
-        if (speedKmh <= 1.0) {
-          lastOutputText = `=== HASIL TES REM 100-0 ===\nWaktu : ${stopTime.toFixed(3)} s\nJarak : ${stopDist.toFixed(2)} m`;
-          resultsBoxEl.textContent = lastOutputText;
-          stopAndReset();
-        }
+    function toggleBrakeArm() {
+      const btn = document.getElementById("btnBrakeArm");
+      if (brakeState === "IDLE") {
+        brakeState = "ARMED";
+        brakeDistM = 0;
+        document.getElementById("brakeTime").textContent = "0.000s";
+        document.getElementById("brakeDist").textContent = "0.0m";
+        document.getElementById("brakeStateTxt").textContent = "ARMED";
+        document.getElementById("brakeLog").textContent = "Akselerasi hingga >= 100 km/h lalu rem penuh sampai 0 km/h.";
+        btn.className = "btn btn-amber";
+        btn.textContent = "ARMED (100)";
+      } else {
+        brakeState = "IDLE";
+        document.getElementById("brakeStateTxt").textContent = "IDLE";
+        btn.className = "btn btn-green";
+        btn.textContent = "ARM 100-0";
       }
     }
 
-    function onPosition(pos) {
+    function zeroLean() {
+      leanOffset = rawLean;
+      document.getElementById("leanAngleVal").textContent = "0.0°";
+    }
+
+    function resetTopSpeed() {
+      topSpeed = 0;
+      document.getElementById("topSpeedVal").textContent = "0";
+    }
+
+    function onGps(pos) {
       const { latitude: lat, longitude: lon, accuracy, speed } = pos.coords;
-      gpsStatusEl.textContent = `GPS: ±${Math.round(accuracy)} m`;
+      const nowMs = performance.now();
+      const dtMs = lastUpdateMs ? nowMs - lastUpdateMs : 0;
+      const hz = dtMs > 0 ? (1000 / dtMs).toFixed(1) : "0.0";
+      lastUpdateMs = nowMs;
+
+      const gpsEl = document.getElementById("gpsInfo");
+      gpsEl.className = "gps-ok";
+      gpsEl.textContent = `GPS: LOCK (${hz}Hz) | ±${Math.round(accuracy)}m`;
 
       let speedKmh = 0;
-      if (typeof speed === "number" && !Number.isNaN(speed) && speed >= 0) {
-        speedKmh = speed * 3.6;
-      } else if (lastCoord) {
+      if (typeof speed === "number" && !Number.isNaN(speed) && speed >= 0) speedKmh = speed * 3.6;
+      else if (lastCoord) {
         const dtSec = (pos.timestamp - lastCoord.ts) / 1000;
-        if (dtSec > 0) {
-          speedKmh = (haversineMeters(lastCoord.lat, lastCoord.lon, lat, lon) / dtSec) * 3.6;
-        }
+        if (dtSec > 0) speedKmh = (haversine(lastCoord.lat, lastCoord.lon, lat, lon) / dtSec) * 3.6;
       }
 
-      speedValEl.textContent = Math.round(speedKmh);
+      if (speedKmh > topSpeed) {
+        topSpeed = speedKmh;
+        document.getElementById("topSpeedVal").textContent = Math.round(topSpeed);
+      }
 
-      const deltaDist = lastCoord && speedKmh > 1.8
-        ? haversineMeters(lastCoord.lat, lastCoord.lon, lat, lon)
+      document.getElementById("dragSpeed").textContent = Math.round(speedKmh);
+      document.getElementById("lapSpeed").textContent = Math.round(speedKmh);
+      document.getElementById("brakeSpeed").textContent = Math.round(speedKmh);
+
+      const deltaM = lastCoord && speedKmh > 1.8
+        ? haversine(lastCoord.lat, lastCoord.lon, lat, lon)
         : 0;
 
-      const nowMs = performance.now();
-      if (currentMode === "DRAG") handleDrag(speedKmh, deltaDist, nowMs);
-      else if (currentMode === "LAP") handleLap({ lat, lon }, nowMs);
-      else handleBrake(speedKmh, deltaDist, nowMs);
+      // Update DRAG
+      if (dragState === "ARMED" && speedKmh >= 2.0) {
+        dragState = "RUNNING";
+        dragStartMs = nowMs;
+        const btn = document.getElementById("btnDragArm");
+        btn.className = "btn btn-red";
+        btn.textContent = "STOP & SIMPAN";
+      }
+      if (dragState === "RUNNING") {
+        const elapsedSec = (nowMs - dragStartMs) / 1000;
+        const prevDist = dragDistM;
+        dragDistM += deltaM;
+        document.getElementById("dragTime").textContent = `${elapsedSec.toFixed(3)}s`;
+        document.getElementById("dragDist").textContent = `${dragDistM.toFixed(1)}m`;
+
+        let changed = false;
+        for (const t of TARGETS) {
+          if (dragSplits[t.key] !== undefined) continue;
+          if (t.type === "speed" && dragPrevSpeed < t.val && speedKmh >= t.val) {
+            const frac = (t.val - dragPrevSpeed) / Math.max(0.001, speedKmh - dragPrevSpeed);
+            dragSplits[t.key] = dragPrevSec + frac * (elapsedSec - dragPrevSec);
+            changed = true;
+          } else if (t.type === "dist" && prevDist < t.val && dragDistM >= t.val) {
+            const frac = (t.val - prevDist) / Math.max(0.001, dragDistM - prevDist);
+            dragSplits[t.key] = dragPrevSec + frac * (elapsedSec - dragPrevSec);
+            changed = true;
+          }
+        }
+        if (changed) renderSplits();
+        const parts = [`${dragDistM.toFixed(1)}m / ${elapsedSec.toFixed(2)}s`];
+        TARGETS.forEach(t => { if (dragSplits[t.key] !== undefined) parts.push(`${t.label}: ${dragSplits[t.key].toFixed(3)}s`); });
+        lastSummary = parts.join(" | ");
+        document.getElementById("dragStatus").textContent = lastSummary;
+        dragPrevSpeed = speedKmh;
+        dragPrevSec = elapsedSec;
+      }
+
+      // Update LAP
+      if (lapRunning && gateCoord) {
+        const elapsedMs = nowMs - lapStartMs;
+        document.getElementById("lapTime").textContent = (elapsedMs / 1000).toFixed(3);
+        const dGate = haversine(lat, lon, gateCoord.lat, gateCoord.lon);
+        if (dGate < 12 && !insideGate && elapsedMs > 5000) {
+          insideGate = true;
+          lapCount++;
+          let delta = "BEST";
+          if (bestLapMs !== Infinity) {
+            const diff = (elapsedMs - bestLapMs) / 1000;
+            delta = diff <= 0 ? `${diff.toFixed(3)}s` : `+${diff.toFixed(3)}s`;
+          }
+          if (elapsedMs < bestLapMs) bestLapMs = elapsedMs;
+          lapStartMs = nowMs;
+          document.getElementById("lapNum").textContent = lapCount;
+          document.getElementById("lapBest").textContent = (bestLapMs / 1000).toFixed(3);
+          document.getElementById("lapLog").textContent += `Lap ${lapCount}: ${(elapsedMs / 1000).toFixed(3)}s (${delta})\n`;
+        } else if (dGate >= 18) insideGate = false;
+      }
+
+      // Update BRAKE
+      if (brakeState !== "IDLE") {
+        brakeDistM += deltaM;
+        if (brakeState === "ARMED" && speedKmh >= 100) {
+          brakeState = "RUNNING";
+          brakeStartDist = brakeDistM;
+          brakeStartMs = nowMs;
+          document.getElementById("brakeStateTxt").textContent = "REM!";
+          document.getElementById("btnBrakeArm").className = "btn btn-red";
+          document.getElementById("btnBrakeArm").textContent = "BATALKAN";
+        } else if (brakeState === "RUNNING") {
+          const stopSec = (nowMs - brakeStartMs) / 1000;
+          const stopM = Math.max(0, brakeDistM - brakeStartDist);
+          document.getElementById("brakeTime").textContent = `${stopSec.toFixed(3)}s`;
+          document.getElementById("brakeDist").textContent = `${stopM.toFixed(1)}m`;
+          if (speedKmh <= 1.0) {
+            const res = `REM 100-0 -> Waktu: ${stopSec.toFixed(3)}s | Jarak: ${stopM.toFixed(2)}m`;
+            document.getElementById("brakeLog").textContent = res;
+            saveHistory("BRAKE 100-0", res);
+            brakeState = "IDLE";
+            document.getElementById("brakeStateTxt").textContent = "SELESAI";
+            const btn = document.getElementById("btnBrakeArm");
+            btn.className = "btn btn-green";
+            btn.textContent = "ARM 100-0";
+          }
+        }
+      }
 
       lastCoord = { lat, lon, ts: pos.timestamp };
     }
 
-    function onPositionError(err) {
-      gpsStatusEl.textContent = `GPS: ${err.message}`;
-    }
-
-    function startGps() {
-      if (!("geolocation" in navigator)) {
-        gpsStatusEl.textContent = "GPS: Tidak didukung browser";
-        return;
-      }
-      navigator.geolocation.watchPosition(onPosition, onPositionError, {
-        enableHighAccuracy: true,
-        maximumAge: 100,
-        timeout: 10000
-      });
-    }
-
-    function attachMotionListener() {
+    function bindSensors() {
       window.addEventListener("devicemotion", e => {
         const acc = e.acceleration || e.accelerationIncludingGravity;
         if (!acc || acc.x === null) return;
         const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
-        const gVal = e.acceleration ? mag / 9.81 : Math.max(0, (mag - 9.81) / 9.81);
-        gForceEl.textContent = `G: ${gVal.toFixed(2)}`;
+        currentG = e.acceleration ? mag / 9.81 : Math.max(0, (mag - 9.81) / 9.81);
+        document.getElementById("dragG").textContent = currentG.toFixed(2);
+        document.getElementById("speedoGVal").textContent = currentG.toFixed(2);
+        document.getElementById("imuInfo").textContent = `G: ${currentG.toFixed(2)} | ${(rawLean - leanOffset).toFixed(1)}°`;
+      });
+      window.addEventListener("deviceorientation", e => {
+        if (typeof e.gamma === "number") {
+          rawLean = e.gamma;
+          const adj = (rawLean - leanOffset).toFixed(1);
+          document.getElementById("leanAngleVal").textContent = `${adj}°`;
+          document.getElementById("imuInfo").textContent = `G: ${currentG.toFixed(2)} | ${adj}°`;
+        }
       });
     }
 
-    async function requestSensorPermission() {
+    async function enableSensorPermission() {
       if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-        try {
-          const res = await DeviceMotionEvent.requestPermission();
-          if (res === "granted") {
-            attachMotionListener();
-            alert("Sensor G-Force aktif.");
-          } else {
-            alert("Izin sensor ditolak.");
-          }
-        } catch (err) {
-          alert("Gagal meminta izin sensor: " + err.message);
+        await DeviceMotionEvent.requestPermission();
+        if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+          await DeviceOrientationEvent.requestPermission();
         }
-      } else {
-        attachMotionListener();
-        alert("Listener sensor gerak diaktifkan.");
       }
+      bindSensors();
+      alert("Sensor IMU & Lean Angle diaktifkan.");
     }
 
-    async function shareResult() {
-      const text = (lastOutputText || resultsBoxEl.textContent) + "\n\nDiukur via RaceTimerBox Web";
+    async function shareText(msg) {
       if (navigator.share) {
-        try {
-          await navigator.share({ title: "Hasil RaceTimerBox", text });
-          return;
-        } catch (_) {}
+        try { await navigator.share({ title: "RaceBox Pro Web", text: msg }); return; } catch (_) {}
       }
-      try {
-        await navigator.clipboard.writeText(text);
-        alert("Hasil disalin ke clipboard.");
-      } catch (_) {
-        alert(text);
-      }
+      try { await navigator.clipboard.writeText(msg); alert("Disalin ke clipboard."); } catch (_) { alert(msg); }
     }
 
-    modeBtns.DRAG.addEventListener("click", () => setMode("DRAG"));
-    modeBtns.LAP.addEventListener("click", () => setMode("LAP"));
-    modeBtns.BRAKE.addEventListener("click", () => setMode("BRAKE"));
+    if ("geolocation" in navigator) {
+      navigator.geolocation.watchPosition(onGps, err => {
+        document.getElementById("gpsInfo").className = "gps-wait";
+        document.getElementById("gpsInfo").textContent = `GPS: ${err.message.toUpperCase()}`;
+      }, { enableHighAccuracy: true, maximumAge: 100, timeout: 8000 });
+    }
 
-    btnArm.addEventListener("click", () => {
-      if (currentMode === "LAP" && !isRunning) setLapGate();
-      else if (!isArmed && !isRunning) armRun();
-      else stopAndReset();
-    });
-
-    document.getElementById("btnShare").addEventListener("click", shareResult);
-    document.getElementById("btnSensorPerm").addEventListener("click", requestSensorPermission);
-    document.getElementById("btnInstallHint").addEventListener("click", () => {
-      alert("Buka halaman ini di browser HP (HTTPS), lalu pilih menu browser 'Add to Home Screen' / 'Instal Aplikasi' agar tampil layar penuh seperti aplikasi.");
-    });
-
-    startGps();
     if (typeof DeviceMotionEvent === "undefined" || typeof DeviceMotionEvent.requestPermission !== "function") {
-      attachMotionListener();
+      bindSensors();
     }
+
+    renderSplits();
+    updateHomeSummary();
   </script>
 </body>
 </html>
