@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>RaceTimerBox Web</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151a24;
+      --muted: #8a94a6;
+      --text: #f8fafc;
+      --green: #00e676;
+      --cyan: #00e5ff;
+      --amber: #ffb020;
+      --orange: #ff3d00;
+      --blue: #2979ff;
+      --btn-idle: #232b3b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #gpsStatus { color: var(--amber); }
+    #gForce { color: var(--cyan); }
+
+    .speed-box {
+      text-align: center;
+      padding: 6px 0;
+    }
+
+    #speedVal {
+      font-size: clamp(76px, 24vw, 112px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -2px;
+    }
+
+    .speed-unit {
+      margin-top: 6px;
+      font-size: 14px;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .telemetry-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--card);
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .tele-item {
+      text-align: center;
+    }
+
+    .tele-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .tele-val {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    #timerVal { color: var(--green); }
+
+    #resultsBox {
+      flex: 1;
+      min-height: 160px;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-y: auto;
+      color: #e2e8f0;
+    }
+
+    .mode-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      background: var(--btn-idle);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .mode-btn {
+      height: 46px;
+      font-size: 14px;
+    }
+
+    .mode-btn.active {
+      background: var(--orange);
+    }
+
+    #btnArm {
+      height: 60px;
+      font-size: 17px;
+      background: var(--green);
+      color: #06110a;
+    }
+
+    #btnShare {
+      height: 60px;
+      font-size: 14px;
+      background: var(--blue);
+    }
+
+    .sub-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .ghost-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 8px;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <span id="gpsStatus">GPS: Mencari...</span>
+    <span id="gForce">G: 0.00</span>
+  </div>
+
+  <div class="speed-box">
+    <div id="speedVal">0</div>
+    <div class="speed-unit">KM/H</div>
+  </div>
+
+  <div class="telemetry-row">
+    <div class="tele-item">
+      <div class="tele-label">TIME</div>
+      <div class="tele-val" id="timerVal">0.000 s</div>
+    </div>
+    <div class="tele-item">
+      <div class="tele-label">DISTANCE</div>
+      <div class="tele-val" id="distVal">0.0 m</div>
+    </div>
+  </div>
+
+  <div id="resultsBox">Mode: DRAG
+Tekan ARM lalu gas kendaraan.
+Auto-start saat kecepatan >= 2 km/h.</div>
+
+  <div class="mode-row">
+    <button id="btnModeDrag" class="mode-btn active">DRAG</button>
+    <button id="btnModeLap" class="mode-btn">LAP</button>
+    <button id="btnModeBrake" class="mode-btn">100-0</button>
+  </div>
+
+  <div class="action-row">
+    <button id="btnArm">ARM / MULAI</button>
+    <button id="btnShare">SHARE</button>
+  </div>
+
+  <div class="sub-actions">
+    <button id="btnSensorPerm" class="ghost-btn">Aktifkan Sensor G-Force</button>
+    <button id="btnInstallHint" class="ghost-btn">Cara Pasang di Home Screen</button>
+  </div>
+
+  <script>
+    const gpsStatusEl = document.getElementById("gpsStatus");
+    const gForceEl = document.getElementById("gForce");
+    const speedValEl = document.getElementById("speedVal");
+    const timerValEl = document.getElementById("timerVal");
+    const distValEl = document.getElementById("distVal");
+    const resultsBoxEl = document.getElementById("resultsBox");
+    const btnArm = document.getElementById("btnArm");
+
+    const modeBtns = {
+      DRAG: document.getElementById("btnModeDrag"),
+      LAP: document.getElementById("btnModeLap"),
+      BRAKE: document.getElementById("btnModeBrake")
+    };
+
+    const speedTargets = [60, 100, 200];
+    const distTargets = [
+      { m: 18.288, label: "60 ft" },
+      { m: 201, label: "201 m" },
+      { m: 402, label: "402 m" },
+      { m: 501, label: "501 m" },
+      { m: 1000, label: "1000 m" },
+      { m: 1200, label: "1200 m" }
+    ];
+
+    let currentMode = "DRAG";
+    let isArmed = false;
+    let isRunning = false;
+    let startTimeMs = 0;
+    let lastCoord = null;
+    let totalDistanceM = 0;
+    let lastSpeedKmh = 0;
+    let lastTimeSec = 0;
+    let recordedSpeeds = {};
+    let recordedDists = {};
+
+    // Lap state
+    let startGate = null;
+    let lapCount = 0;
+    let lastLapMs = 0;
+    let bestLapMs = Infinity;
+    let insideGate = false;
+
+    // Brake state
+    let brakeStarted = false;
+    let brakeStartDist = 0;
+    let brakeStartMs = 0;
+
+    let lastOutputText = "";
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      Object.keys(modeBtns).forEach(k => {
+        modeBtns[k].classList.toggle("active", k === mode);
+      });
+      stopAndReset();
+      if (mode === "DRAG") {
+        resultsBoxEl.textContent = "Mode: DRAG\nTekan ARM lalu gas kendaraan.\nAuto-start saat kecepatan >= 2 km/h.";
+        btnArm.textContent = "ARM / MULAI";
+      } else if (mode === "LAP") {
+        resultsBoxEl.textContent = "Mode: LAP TIMER\nTekan SET GATE di garis Start/Finish.";
+        btnArm.textContent = "SET GATE";
+      } else {
+        resultsBoxEl.textContent = "Mode: TES REM 100-0\nTekan ARM, tembus > 100 km/h lalu rem penuh sampai berhenti.";
+        btnArm.textContent = "ARM / MULAI";
+      }
+    }
+
+    function armRun() {
+      isArmed = true;
+      isRunning = false;
+      totalDistanceM = 0;
+      lastSpeedKmh = 0;
+      lastTimeSec = 0;
+      recordedSpeeds = {};
+      recordedDists = {};
+      brakeStarted = false;
+      timerValEl.textContent = "0.000 s";
+      distValEl.textContent = "0.0 m";
+      resultsBoxEl.textContent = "SIAP (ARMED)...\nMenunggu pergerakan.";
+      btnArm.textContent = "STOP / RESET";
+    }
+
+    function stopAndReset() {
+      isArmed = false;
+      isRunning = false;
+      btnArm.textContent = currentMode === "LAP" ? "SET GATE" : "ARM / MULAI";
+    }
+
+    function setLapGate() {
+      if (!lastCoord) {
+        alert("Tunggu sinyal GPS terkunci terlebih dahulu.");
+        return;
+      }
+      startGate = { lat: lastCoord.lat, lon: lastCoord.lon };
+      lapCount = 0;
+      bestLapMs = Infinity;
+      lastLapMs = performance.now();
+      isRunning = true;
+      insideGate = true;
+      lastOutputText = `GATE TERSIMPAN\nLat: ${startGate.lat.toFixed(6)}, Lon: ${startGate.lon.toFixed(6)}\nMulai putaran...\n`;
+      resultsBoxEl.textContent = lastOutputText;
+      btnArm.textContent = "STOP / RESET";
+    }
+
+    function handleDrag(speedKmh, deltaDist, nowMs) {
+      if (isArmed && !isRunning && speedKmh >= 2.0) {
+        isRunning = true;
+        startTimeMs = nowMs;
+        resultsBoxEl.textContent = "RUN DIMULAI...";
+      }
+      if (!isRunning) return;
+
+      const elapsedSec = (nowMs - startTimeMs) / 1000;
+      const prevDist = totalDistanceM;
+      totalDistanceM += deltaDist;
+
+      timerValEl.textContent = `${elapsedSec.toFixed(3)} s`;
+      distValEl.textContent = `${totalDistanceM.toFixed(1)} m`;
+
+      for (const target of speedTargets) {
+        if (recordedSpeeds[target] === undefined && lastSpeedKmh < target && speedKmh >= target) {
+          const frac = (target - lastSpeedKmh) / (speedKmh - lastSpeedKmh || 1);
+          recordedSpeeds[target] = lastTimeSec + frac * (elapsedSec - lastTimeSec);
+        }
+      }
+
+      for (const item of distTargets) {
+        if (recordedDists[item.m] === undefined && prevDist < item.m && totalDistanceM >= item.m) {
+          const frac = (item.m - prevDist) / (totalDistanceM - prevDist || 1);
+          recordedDists[item.m] = lastTimeSec + frac * (elapsedSec - lastTimeSec);
+        }
+      }
+
+      let out = "=== HASIL DRAG RUN ===\n";
+      for (const target of speedTargets) {
+        const val = recordedSpeeds[target];
+        out += `0-${String(target).padEnd(3, " ")} km/h : ${val !== undefined ? val.toFixed(3) + " s" : "-"}\n`;
+      }
+      out += "----------------------\n";
+      for (const item of distTargets) {
+        const val = recordedDists[item.m];
+        out += `${item.label.padEnd(10, " ")} : ${val !== undefined ? val.toFixed(3) + " s" : "-"}\n`;
+      }
+      lastOutputText = out;
+      resultsBoxEl.textContent = out;
+
+      lastSpeedKmh = speedKmh;
+      lastTimeSec = elapsedSec;
+    }
+
+    function handleLap(coord, nowMs) {
+      if (!startGate || !isRunning) return;
+      const elapsedLapMs = nowMs - lastLapMs;
+      timerValEl.textContent = `${(elapsedLapMs / 1000).toFixed(3)} s`;
+
+      const distToGate = haversineMeters(coord.lat, coord.lon, startGate.lat, startGate.lon);
+      if (distToGate < 12 && !insideGate && elapsedLapMs > 5000) {
+        insideGate = true;
+        lapCount++;
+        let deltaStr = "BEST";
+        if (bestLapMs !== Infinity) {
+          const diff = (elapsedLapMs - bestLapMs) / 1000;
+          deltaStr = diff <= 0 ? `${diff.toFixed(3)} s` : `+${diff.toFixed(3)} s`;
+        }
+        if (elapsedLapMs < bestLapMs) bestLapMs = elapsedLapMs;
+        lastLapMs = nowMs;
+
+        lastOutputText += `Lap ${lapCount} : ${(elapsedLapMs / 1000).toFixed(3)} s (${deltaStr})\n`;
+        resultsBoxEl.textContent = lastOutputText;
+      } else if (distToGate >= 18) {
+        insideGate = false;
+      }
+    }
+
+    function handleBrake(speedKmh, deltaDist, nowMs) {
+      if (!isArmed && !isRunning) return;
+      totalDistanceM += deltaDist;
+
+      if (!brakeStarted && speedKmh >= 100) {
+        brakeStarted = true;
+        isRunning = true;
+        brakeStartDist = totalDistanceM;
+        brakeStartMs = nowMs;
+        resultsBoxEl.textContent = "REM SEKARANG (100 -> 0 km/h)...";
+      }
+
+      if (brakeStarted) {
+        const stopDist = totalDistanceM - brakeStartDist;
+        const stopTime = (nowMs - brakeStartMs) / 1000;
+        timerValEl.textContent = `${stopTime.toFixed(3)} s`;
+        distValEl.textContent = `${stopDist.toFixed(1)} m`;
+
+        if (speedKmh <= 1.0) {
+          lastOutputText = `=== HASIL TES REM 100-0 ===\nWaktu : ${stopTime.toFixed(3)} s\nJarak : ${stopDist.toFixed(2)} m`;
+          resultsBoxEl.textContent = lastOutputText;
+          stopAndReset();
+        }
+      }
+    }
+
+    function onPosition(pos) {
+      const { latitude: lat, longitude: lon, accuracy, speed } = pos.coords;
+      gpsStatusEl.textContent = `GPS: ±${Math.round(accuracy)} m`;
+
+      let speedKmh = 0;
+      if (typeof speed === "number" && !Number.isNaN(speed) && speed >= 0) {
+        speedKmh = speed * 3.6;
+      } else if (lastCoord) {
+        const dtSec = (pos.timestamp - lastCoord.ts) / 1000;
+        if (dtSec > 0) {
+          speedKmh = (haversineMeters(lastCoord.lat, lastCoord.lon, lat, lon) / dtSec) * 3.6;
+        }
+      }
+
+      speedValEl.textContent = Math.round(speedKmh);
+
+      const deltaDist = lastCoord && speedKmh > 1.8
+        ? haversineMeters(lastCoord.lat, lastCoord.lon, lat, lon)
+        : 0;
+
+      const nowMs = performance.now();
+      if (currentMode === "DRAG") handleDrag(speedKmh, deltaDist, nowMs);
+      else if (currentMode === "LAP") handleLap({ lat, lon }, nowMs);
+      else handleBrake(speedKmh, deltaDist, nowMs);
+
+      lastCoord = { lat, lon, ts: pos.timestamp };
+    }
+
+    function onPositionError(err) {
+      gpsStatusEl.textContent = `GPS: ${err.message}`;
+    }
+
+    function startGps() {
+      if (!("geolocation" in navigator)) {
+        gpsStatusEl.textContent = "GPS: Tidak didukung browser";
+        return;
+      }
+      navigator.geolocation.watchPosition(onPosition, onPositionError, {
+        enableHighAccuracy: true,
+        maximumAge: 100,
+        timeout: 10000
+      });
+    }
+
+    function attachMotionListener() {
+      window.addEventListener("devicemotion", e => {
+        const acc = e.acceleration || e.accelerationIncludingGravity;
+        if (!acc || acc.x === null) return;
+        const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+        const gVal = e.acceleration ? mag / 9.81 : Math.max(0, (mag - 9.81) / 9.81);
+        gForceEl.textContent = `G: ${gVal.toFixed(2)}`;
+      });
+    }
+
+    async function requestSensorPermission() {
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        try {
+          const res = await DeviceMotionEvent.requestPermission();
+          if (res === "granted") {
+            attachMotionListener();
+            alert("Sensor G-Force aktif.");
+          } else {
+            alert("Izin sensor ditolak.");
+          }
+        } catch (err) {
+          alert("Gagal meminta izin sensor: " + err.message);
+        }
+      } else {
+        attachMotionListener();
+        alert("Listener sensor gerak diaktifkan.");
+      }
+    }
+
+    async function shareResult() {
+      const text = (lastOutputText || resultsBoxEl.textContent) + "\n\nDiukur via RaceTimerBox Web";
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "Hasil RaceTimerBox", text });
+          return;
+        } catch (_) {}
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("Hasil disalin ke clipboard.");
+      } catch (_) {
+        alert(text);
+      }
+    }
+
+    modeBtns.DRAG.addEventListener("click", () => setMode("DRAG"));
+    modeBtns.LAP.addEventListener("click", () => setMode("LAP"));
+    modeBtns.BRAKE.addEventListener("click", () => setMode("BRAKE"));
+
+    btnArm.addEventListener("click", () => {
+      if (currentMode === "LAP" && !isRunning) setLapGate();
+      else if (!isArmed && !isRunning) armRun();
+      else stopAndReset();
+    });
+
+    document.getElementById("btnShare").addEventListener("click", shareResult);
+    document.getElementById("btnSensorPerm").addEventListener("click", requestSensorPermission);
+    document.getElementById("btnInstallHint").addEventListener("click", () => {
+      alert("Buka halaman ini di browser HP (HTTPS), lalu pilih menu browser 'Add to Home Screen' / 'Instal Aplikasi' agar tampil layar penuh seperti aplikasi.");
+    });
+
+    startGps();
+    if (typeof DeviceMotionEvent === "undefined" || typeof DeviceMotionEvent.requestPermission !== "function") {
+      attachMotionListener();
+    }
+  </script>
+</body>
+</html>
